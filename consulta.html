@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fidelidade Cafeteria - Consulta de Pontos</title>
+    <style>
+        body { font-family: Arial; max-width: 400px; margin: 50px auto; padding: 20px; }
+        input, button { padding: 10px; margin: 5px; width: 100%; }
+        .result { background: #f0f0f0; padding: 15px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h2>📱 Consulta de Pontos</h2>
+    <p>Digite seu telefone (apenas números):</p>
+    <input type="text" id="telefone" placeholder="Ex: 4199998888">
+    <button onclick="consultarPontos()">Consultar Pontos</button>
+    
+    <div id="resultado" class="result" style="display:none;">
+        <h3>📊 Seus Pontos:</h3>
+        <p id="info"></p>
+        <p id="status"></p>
+    </div>
+
+    <script>
+        async function consultarPontos() {
+            const telefone = document.getElementById('telefone').value;
+            if (!telefone) {
+                alert('Digite um telefone!');
+                return;
+            }
+
+            // Chama o Google Apps Script
+            const url = 'https://script.google.com/macros/s/AKfycbwA4AVqyTrVEkO_fh9UuheL0BDnkGOTni_BmSFP6g8op2sOZHzpKbcH_HI7Foz66TDVhg/exec';
+            const response = await fetch(`${url}?telefone=${telefone}&acao=consultar`);
+            const data = await response.json();
+
+            document.getElementById('resultado').style.display = 'block';
+            document.getElementById('info').innerHTML = 
+                `<strong>${data.nome}</strong><br>Telefone: ${data.telefone}<br>Pontos: ${data.pontos}`;
+            
+            if (data.pontos >= 10) {
+                document.getElementById('status').innerHTML = 
+                    '🎉 <strong>Você pode resgatar um cappuccino grátis!</strong>';
+            } else {
+                const faltam = 10 - data.pontos;
+                document.getElementById('status').innerHTML = 
+                    `Faltam <strong>${faltam} pontos</strong> para ganhar um cappuccino.`;
+            }
+        }
+    </script>
+</body>
+</html>

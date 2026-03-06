@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Fidelidade Cafeteria - Controle</title>
+    <style>
+        body {
+            font-family: Arial;
+            max-width: 500px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+
+        .section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            margin: 5px;
+            padding: 10px;
+        }
+
+        .success {
+            color: green;
+        }
+
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+
+<body>
+    <h2>☕ Controle de Fidelidade</h2>
+
+    <div class="section">
+        <h3>1. Consultar Cliente</h3>
+        <input type="text" id="telefoneConsulta" placeholder="Telefone do cliente">
+        <button onclick="consultarCliente()">Consultar</button>
+        <div id="infoCliente"></div>
+    </div>
+
+    <div class="section">
+        <h3>2. Adicionar Ponto (compra > R$10)</h3>
+        <button onclick="adicionarPonto()" id="btnPonto" disabled>+1 Ponto</button>
+        <p id="msgPonto"></p>
+    </div>
+
+    <div class="section">
+        <h3>3. Resgatar Cappuccino (10 pontos)</h3>
+        <button onclick="resgatarPremio()" id="btnResgatar" disabled>Resgatar Prêmio</button>
+        <p id="msgResgate"></p>
+    </div>
+
+    <script>
+        let clienteAtual = null;
+        const scriptUrl = 'https://script.google.com/macros/s/AKfycbwA4AVqyTrVEkO_fh9UuheL0BDnkGOTni_BmSFP6g8op2sOZHzpKbcH_HI7Foz66TDVhg/exec';
+
+        async function consultarCliente() {
+            const telefone = document.getElementById('telefoneConsulta').value;
+            if (!telefone) {
+                alert('Digite um telefone!');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${scriptUrl}?telefone=${telefone}&acao=consultar`);
+                const data = await response.json();
+
+                if (data.erro) {
+                    document.getElementById('infoCliente').innerHTML =
+                        `<p class="error">❌ ${data.mensagem || 'Cliente não encontrado'}</p>`;
+                    clienteAtual = null;
+                    document.getElementById('btnPonto').disabled = true;
+                    document.getElementById('btnResgatar').disabled = true;
+                } else {
+                    clienteAtual = data;
+                    document.getElementById('infoCliente').innerHTML =
+                        `<p><strong>${data.nome}</strong> | Telefone: ${data.telefone} | Pontos: <strong>${data.pontos}</strong></p>`;
+                    document.getElementById('btnPonto').disabled = false;
+                    document.getElementById('btnResgatar').disabled = data.pontos < 10;
+                }
+            } catch (error) {
+                console.error('Erro:', error);
+                document.getElementById('infoCliente').innerHTML =
+                    '<p class="error">Erro ao consultar cliente</p>';
+            }
+        }
+
+        async function adicionarPonto() {
+            if (!clienteAtual) return;
+
+            try {
+                const response = await fetch(`${scriptUrl}?telefone=${clienteAtual.telefone}&acao=adicionarPonto`);
+                const data = await response.json();
+
+                if (data.sucesso) {
+                    document.getElementById('msgPonto').innerHTML =
+                        `<span class="success">✅ Ponto adicionado! Agora tem <strong>${data.pontos}</strong> pontos.</span>`;
+
+                    // Atualiza os dados do cliente
+                    clienteAtual.pontos = data.pontos;
+                    consultarCliente(); // Atualiza display
+                } else {
+                    document.getElementById('msgPonto').innerHTML =
+                        `<span class="error">❌ ${data.mensagem || 'Erro ao adicionar ponto'}</span>`;
+                }
+            } catch (error) {
+                console.error('Erro:', error);
+                document.getElementById('msgPonto').innerHTML =
+                    '<span class="error">Erro de conexão</span>';
+            }
+        }
+
+        async function resgatarPremio() {
+            if (!clienteAtual || clienteAtual.pontos < 10) return;
+
+            if (!confirm(`${clienteAtual.nome} tem ${clienteAtual.pontos} pontos. Resgatar cappuccino?`)) return;
+
+            try {
+                const response = await fetch(`${scriptUrl}?telefone=${clienteAtual.telefone}&acao=resgatar`);
+                const data = await response.json();
+
+                if (data.sucesso) {
+                    document.getElementById('msgResgate').innerHTML =
+                        `<span class="success">🎉 Cappuccino resgatado! Agora tem <strong>${data.pontos}</strong> pontos.</span>`;
+
+                    // Atualiza os dados do cliente
+                    clienteAtual.pontos = data.pontos;
+                    consultarCliente(); // Atualiza display
+                } else {
+                    document.getElementById('msgResgate').innerHTML =
+                        `<span class="error">❌ ${data.mensagem || 'Erro ao resgatar'}</span>`;
+                }
+            } catch (error) {
+                console.error('Erro:', error);
+                document.getElementById('msgResgate').innerHTML =
+                    '<span class="error">Erro de conexão</span>';
+            }
+        }
+    </script>
+</body>
+
+</html>
